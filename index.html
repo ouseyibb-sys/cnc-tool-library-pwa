@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="googlebot" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="加工刀具库" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <title>Private Workspace · Access Required</title>
+    <style id="cnc-lock-styles">
+      :root {
+        --lk-bg: #0b0d10;
+        --lk-surface: #13171d;
+        --lk-border: rgba(255, 255, 255, 0.09);
+        --lk-text: #eef1f5;
+        --lk-muted: #8a95a5;
+        --lk-accent: #f59e0b;
+        --lk-accent-soft: rgba(245, 158, 11, 0.14);
+        --lk-danger: #ef4444;
+        --lk-ok: #10b981;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: var(--lk-bg);
+        color: var(--lk-text);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #vault-lock-screen {
+        position: fixed;
+        inset: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow-y: auto;
+        padding:
+          max(16px, env(safe-area-inset-top, 16px))
+          max(16px, env(safe-area-inset-right, 16px))
+          max(16px, env(safe-area-inset-bottom, 16px))
+          max(16px, env(safe-area-inset-left, 16px));
+        background:
+          radial-gradient(640px 360px at 50% 18%, rgba(245, 158, 11, 0.10), transparent 70%),
+          radial-gradient(480px 320px at 85% 90%, rgba(14, 165, 233, 0.07), transparent 70%),
+          linear-gradient(180deg, #0b0d10 0%, #0f1318 100%);
+        z-index: 99999;
+      }
+      .lk-card {
+        width: 100%;
+        max-width: 400px;
+        background: rgba(19, 23, 29, 0.92);
+        border: 1px solid var(--lk-border);
+        border-radius: 18px;
+        padding: 28px 24px 24px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(14px);
+      }
+      .lk-card.shake {
+        animation: lk-shake 0.36s cubic-bezier(.36,.07,.19,.97) both;
+      }
+      @keyframes lk-shake {
+        10%, 90% { transform: translateX(-2px); }
+        20%, 80% { transform: translateX(4px); }
+        30%, 50%, 70% { transform: translateX(-6px); }
+        40%, 60% { transform: translateX(6px); }
+      }
+      .lk-badge-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .lk-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: var(--lk-accent-soft);
+        border: 1px solid rgba(245, 158, 11, 0.32);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--lk-accent);
+      }
+      .lk-chip {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        color: var(--lk-accent);
+        background: var(--lk-accent-soft);
+        border: 1px solid rgba(245, 158, 11, 0.25);
+        padding: 4px 9px;
+        border-radius: 999px;
+      }
+      .lk-title {
+        margin: 0 0 6px;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .lk-sub {
+        margin: 0 0 20px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--lk-muted);
+      }
+      .lk-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #c7d0dc;
+        margin-bottom: 8px;
+      }
+      .lk-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      #vault-pass-input {
+        width: 100%;
+        height: 46px;
+        padding: 0 46px 0 14px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: #0a0d12;
+        color: #ffffff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 16px;
+        letter-spacing: 0.08em;
+        outline: none;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      #vault-pass-input:focus {
+        border-color: var(--lk-accent);
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+      }
+      .lk-eye-btn {
+        position: absolute;
+        right: 8px;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        background: transparent;
+        color: var(--lk-muted);
+        cursor: pointer;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .lk-eye-btn:hover { color: var(--lk-text); background: rgba(255, 255, 255, 0.06); }
+      .lk-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 14px 0 18px;
+        font-size: 13px;
+        color: #c2cbd8;
+      }
+      .lk-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .lk-check input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--lk-accent);
+        cursor: pointer;
+      }
+      #vault-unlock-btn {
+        width: 100%;
+        height: 46px;
+        border: 0;
+        border-radius: 11px;
+        background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+        color: #111317;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+        box-shadow: 0 8px 22px rgba(245, 158, 11, 0.28);
+      }
+      #vault-unlock-btn:hover { filter: brightness(1.05); }
+      #vault-unlock-btn:active { transform: translateY(1px); }
+      #vault-unlock-btn:disabled { opacity: 0.6; cursor: wait; }
+      #vault-status {
+        min-height: 20px;
+        margin-top: 12px;
+        font-size: 12.5px;
+        text-align: center;
+        color: var(--lk-muted);
+      }
+      #vault-status.err { color: #f87171; }
+      #vault-status.ok { color: var(--lk-ok); }
+      .lk-foot {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        font-size: 11.5px;
+        color: #6b7687;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .lk-auto-msg {
+        display: none;
+        text-align: center;
+        padding: 18px 0 8px;
+        font-size: 13.5px;
+        color: #cbd5e1;
+      }
+      #vault-lock-screen.auto-unlocking form { display: none; }
+      #vault-lock-screen.auto-unlocking .lk-auto-msg { display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="vault-lock-screen" role="dialog" aria-modal="true" aria-labelledby="lk-heading">
+      <div class="lk-card" id="vault-card">
+        <div class="lk-badge-row">
+          <div class="lk-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <span class="lk-chip">AES-256-GCM</span>
+        </div>
+        <h1 class="lk-title" id="lk-heading">私有工作台 · 访问验证</h1>
+        <p class="lk-sub">
+          本站点内容已整包加密，仅限本人使用。<br />
+          プライベート専用 · パスコードを入力してください
+        </p>
+        <div class="lk-auto-msg" id="vault-auto-msg">正在使用本机凭据快速解密...</div>
+        <form id="vault-form" autocomplete="off">
+          <label class="lk-label" for="vault-pass-input">专属解锁口令 / Passcode</label>
+          <div class="lk-input-wrap">
+            <input
+              id="vault-pass-input"
+              type="password"
+              inputmode="text"
+              autocapitalize="characters"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="请输入解锁口令"
+              required
+            />
+            <button type="button" class="lk-eye-btn" id="vault-eye-btn" aria-label="显示或隐藏口令">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+          <div class="lk-row">
+            <label class="lk-check">
+              <input type="checkbox" id="vault-remember" checked />
+              <span>记住本设备（下次自动解锁）</span>
+            </label>
+          </div>
+          <button type="submit" id="vault-unlock-btn">解密进入工作台</button>
+          <div id="vault-status" aria-live="polite"></div>
+        </form>
+        <div class="lk-foot">
+          <span>本地端到端解密 · 零服务器泄露</span>
+          <span>NOINDEX</span>
+        </div>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script>
+      (function () {
+        var VAULT_URL = './assets/vault-e424cfa4.enc';
+        var SESSION_KEY = 'cnc-vault-session-v1';
+
+        if (
+          'serviceWorker' in navigator &&
+          (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+        ) {
+          window.addEventListener('load', function () {
+            navigator.serviceWorker.register('./sw.js').catch(function () {});
+          });
+        }
+
+        var screenEl = document.getElementById('vault-lock-screen');
+        var cardEl = document.getElementById('vault-card');
+        var formEl = document.getElementById('vault-form');
+        var inputEl = document.getElementById('vault-pass-input');
+        var rememberEl = document.getElementById('vault-remember');
+        var btnEl = document.getElementById('vault-unlock-btn');
+        var statusEl = document.getElementById('vault-status');
+        var eyeBtn = document.getElementById('vault-eye-btn');
+
+        eyeBtn.addEventListener('click', function () {
+          inputEl.type = inputEl.type === 'password' ? 'text' : 'password';
+          inputEl.focus();
+        });
+
+        function setStatus(msg, cls) {
+          statusEl.textContent = msg || '';
+          statusEl.className = cls || '';
+        }
+
+        function toHex(bytes) {
+          var s = '';
+          for (var i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, '0');
+          return s;
+        }
+
+        function bytesToB64(bytes) {
+          var bin = '';
+          for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          return btoa(bin);
+        }
+
+        function b64ToBytes(b64) {
+          var bin = atob(b64);
+          var out = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+          return out;
+        }
+
+        var cachedVaultPromise = null;
+        function loadVault() {
+          if (!cachedVaultPromise) {
+            cachedVaultPromise = fetch(VAULT_URL, { cache: 'default' }).then(function (res) {
+              if (!res.ok) throw new Error('Vault HTTP ' + res.status);
+              return res.arrayBuffer();
+            }).then(function (buf) {
+              var u8 = new Uint8Array(buf);
+              if (u8.length < 54 || u8[0] !== 67 || u8[1] !== 78 || u8[2] !== 67 || u8[3] !== 86) {
+                throw new Error('Invalid vault format');
+              }
+              var view = new DataView(buf);
+              var flags = u8[5];
+              var iterations = view.getUint32(6, false);
+              var salt = u8.slice(10, 26);
+              var iv = u8.slice(26, 38);
+              var ciphertext = u8.slice(38);
+              return { flags: flags, iterations: iterations, salt: salt, saltHex: toHex(salt), iv: iv, ciphertext: ciphertext };
+            });
+          }
+          return cachedVaultPromise;
+        }
+
+        async function deriveKey(passcode, salt, iterations) {
+          var enc = new TextEncoder().encode(passcode.trim().toUpperCase());
+          var baseKey = await crypto.subtle.importKey('raw', enc, 'PBKDF2', false, ['deriveKey']);
+          return crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' },
+            baseKey,
+            { name: 'AES-GCM', length: 256 },
+            true,
+            ['decrypt']
+          );
+        }
+
+        async function decryptAndMount(vault, aesKey) {
+          var plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vault.iv }, aesKey, vault.ciphertext);
+          var text = new TextDecoder().decode(plainBuf);
+          var payload = JSON.parse(text);
+
+          // Apply saved theme preference before mounting app
+          try {
+            var savedTheme = localStorage.getItem('cnc-tl-theme');
+            if (savedTheme === 'light' || savedTheme === 'dark') {
+              document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+          } catch (e) {}
+
+          // Inject decrypted CSS
+          var styleEl = document.createElement('style');
+          styleEl.id = 'cnc-vault-css';
+          styleEl.textContent = payload.css || '';
+          document.head.appendChild(styleEl);
+
+          // Load web fonts non-blocking after unlock
+          var fontLink = document.createElement('link');
+          fontLink.rel = 'stylesheet';
+          fontLink.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap';
+          document.head.appendChild(fontLink);
+
+          // Expose decrypted catalog manifest & lock callback
+          window.__CNC_EMBEDDED_CATALOG_UPDATES__ = payload.catalogUpdates || null;
+          window.__CNC_VAULT_LOCK__ = function () {
+            try {
+              localStorage.removeItem(SESSION_KEY);
+              sessionStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+            location.reload();
+          };
+
+          // Remove lock screen & lock stylesheet
+          if (screenEl && screenEl.parentNode) screenEl.parentNode.removeChild(screenEl);
+          var lkStyle = document.getElementById('cnc-lock-styles');
+          if (lkStyle && lkStyle.parentNode) lkStyle.parentNode.removeChild(lkStyle);
+
+          // Mount decrypted ES module bundle inline (works universally across iOS Safari, Chrome, and Obscura)
+          var modScript = document.createElement('script');
+          modScript.type = 'module';
+          modScript.textContent = payload.js;
+          document.body.appendChild(modScript);
+        }
+
+        function readSavedSession() {
+          try {
+            var raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+            if (!raw) return null;
+            var obj = JSON.parse(raw);
+            if (obj && obj.saltHex && obj.keyB64) return obj;
+          } catch (e) {}
+          return null;
+        }
+
+        async function tryAutoUnlock() {
+          if (!window.crypto || !crypto.subtle) {
+            setStatus('当前连接不支持 WebCrypto，请使用 HTTPS 访问。', 'err');
+            return;
+          }
+          var saved = readSavedSession();
+          if (!saved) {
+            setTimeout(function () { inputEl.focus(); }, 60);
+            return;
+          }
+          screenEl.classList.add('auto-unlocking');
+          try {
+            var vault = await loadVault();
+            if (saved.saltHex !== vault.saltHex) {
+              try {
+                localStorage.removeItem(SESSION_KEY);
+                sessionStorage.removeItem(SESSION_KEY);
+              } catch (e) {}
+              screenEl.classList.remove('auto-unlocking');
+              setStatus('口令已更新，请重新输入最新口令', '');
+              inputEl.focus();
+              return;
+            }
+            var rawKey = b64ToBytes(saved.keyB64);
+            var aesKey = await crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, false, ['decrypt']);
+            await decryptAndMount(vault, aesKey);
+          } catch (err) {
+            try {
+              localStorage.removeItem(SESSION_KEY);
+              sessionStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+            screenEl.classList.remove('auto-unlocking');
+            inputEl.focus();
+          }
+        }
+
+        formEl.addEventListener('submit', async function (ev) {
+          ev.preventDefault();
+          var pass = inputEl.value.trim();
+          if (!pass) return;
+          if (!window.crypto || !crypto.subtle) {
+            setStatus('当前连接不支持 WebCrypto，请使用 HTTPS 访问。', 'err');
+            return;
+          }
+          btnEl.disabled = true;
+          setStatus('正在校验并解密工作台...', '');
+          try {
+            var vault = await loadVault();
+            var aesKey = await deriveKey(pass, vault.salt, vault.iterations);
+            var rawKeyBuf = await crypto.subtle.exportKey('raw', aesKey);
+            await decryptAndMount(vault, aesKey);
+            var sessionPayload = JSON.stringify({
+              saltHex: vault.saltHex,
+              keyB64: bytesToB64(new Uint8Array(rawKeyBuf)),
+            });
+            try {
+              if (rememberEl.checked) {
+                localStorage.setItem(SESSION_KEY, sessionPayload);
+                sessionStorage.removeItem(SESSION_KEY);
+              } else {
+                sessionStorage.setItem(SESSION_KEY, sessionPayload);
+                localStorage.removeItem(SESSION_KEY);
+              }
+            } catch (e) {}
+          } catch (err) {
+            btnEl.disabled = false;
+            setStatus('口令不正确，请重试 / パスコードが正しくありません', 'err');
+            cardEl.classList.remove('shake');
+            void cardEl.offsetWidth;
+            cardEl.classList.add('shake');
+            inputEl.select();
+          }
+        });
+
+        tryAutoUnlock();
+      })();
+    </script>
+  </body>
+</html>
